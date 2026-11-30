@@ -16,24 +16,32 @@ LIVE = {'200','202','403','406','429'}
 # Valid fn tags are derived from the live build itself: every tag used on any card,
 # plus every chip offered by FNGROUPS. This stops the gate from rejecting real tags
 # it does not happen to know (e.g. "50+" was rejected 5 times before this fix).
-FNTAGS_FALLBACK = {'Resume & ATS','Cover Letters','Job Matching','Interview Prep','Networking',
-          'Career Coaching','Skills & Learning','Salary Research','Portfolio','General',
-          'Students & Grads','Public Sector','Executive','Veterans','Disability','Remote'}
+# The ONLY valid tags are the site's own filter chips (const FNGROUPS).
+# Keep this fallback in sync with index.html.
+FNTAGS_FALLBACK = {'General','HR & People','Finance','Tech & IT','Engineering','Sales','Marketing',
+          'Creative','Healthcare','Education','Nonprofit','Startup','Executive',
+          'Public Sector','Legal','Students & Grads','50+','Veterans','Remote',
+          'Freelance','Gig & Hourly'}
 
 def build_fntags():
-    tags = set(FNTAGS_FALLBACK)
+    """Valid tags come ONLY from the site's FNGROUPS chip definitions.
+
+    It previously also harvested every tag present in existing fn arrays, which
+    meant one bad tag made itself permanently valid and 267 items shipped with
+    tags no chip could ever match (found Nov 30, 2026). Never harvest from data.
+    """
     try:
         html = open(INDEX, encoding='utf-8').read()
-        for m in re.finditer(r'"fn":\[([^\]]*)\]', html):
-            for t in re.findall(r'"([^"]+)"', m.group(1)):
-                tags.add(t)
         gm = re.search(r'const FNGROUPS=(\[\[.*?\]\]);', html)
         if gm:
-            for t in re.findall(r'"([^"]+)"', gm.group(1)):
-                tags.add(t)
+            tags = set(re.findall(r'"([^"]+)"', gm.group(1)))
+            # FNGROUPS pairs a group label with its tags; drop the labels
+            tags -= {"Career field", "Your situation", "Work style"}
+            if tags:
+                return tags
     except Exception:
         pass
-    return tags
+    return set(FNTAGS_FALLBACK)
 
 FNTAGS = build_fntags()
 
