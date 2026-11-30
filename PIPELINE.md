@@ -60,3 +60,22 @@ prompt says "write the file after the FIRST verified item, then rewrite".
   stopped claiming everything is free.
 - **State-specific items get labeled or routed to that state's panel.** The site
   stays national-neutral.
+
+## Number gate (added Nov 30, 2026)
+
+Bradley's rule: whenever a count changes, every place that shows it must change too.
+
+`python3 career-hub/check_numbers.py` is now part of `apply_wave.py` and must also be
+run by hand before any deploy. It fails (exit 1) on drift and checks:
+
+1. hero total = section items + state groups
+2. all five live-total slots agree: `<b id="heroStat">`, the hero `.sub`, the search
+   placeholder, the About "directory of N+" line, and the True North "N+ resources" line
+3. SEO description floors (meta/og/JSON-LD) never exceed the real total
+4. the career-functions stat equals the unique FNGROUPS tag count
+5. the "Sections" stat equals SIDE_LABEL entries minus True North and Suggest
+6. STATEGROUPS covers 51 states
+7. LASTSWEEP, LSHORT and the static #sweepDate fallback agree
+
+`career-hub/tests/mobile-test.js` (11 assertions) guards the touch-target and
+card-title-clearance geometry without a browser.
