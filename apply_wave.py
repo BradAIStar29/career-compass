@@ -168,5 +168,13 @@ if __name__ == '__main__':
     print('recounting...')
     recount()
     ok = syntax_check()
-    print('DONE' if ok else 'STOP: syntax broken, do not deploy')
+    # number gate: every displayed count must match the recomputed truth
+    import subprocess as _sp
+    chk = _sp.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_numbers.py')],
+                  capture_output=True, text=True)
+    print(chk.stdout.strip())
+    if chk.returncode != 0:
+        ok = False
+        print('STOP: number drift, do not deploy')
+    print('DONE' if ok else 'STOP: fix the above before deploying')
     sys.exit(0 if ok else 1)
