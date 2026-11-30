@@ -143,6 +143,33 @@ if ls and lsh:
             fails.append("static sweepDate %r != LASTSWEEP %r" % (s.strip(), long_date))
     print("verified date: %s / %s" % (long_date, lsh.group(1)))
 
+# --- filter-tag integrity: every item's fn tags must be real chips -----------
+gm = re.search(r'const FNGROUPS=(\[\[.*?\]\]);', f)
+if gm:
+    valid = set(re.findall(r'"([^"]+)"', gm.group(1)))
+    valid -= {"Career field", "Your situation", "Work style"}
+    bad_tags = []
+    untagged = 0
+    for sec in SECS:
+        try:
+            data = json.loads(f[slice(*seg(sec))])
+        except Exception:
+            continue
+        for g in data:
+            for it in g.get('i', []):
+                fn = it.get('fn') or []
+                if not fn:
+                    untagged += 1
+                for t in fn:
+                    if t not in valid:
+                        bad_tags.append((it.get('n', '?')[:30], t))
+    print("filter tags: %d valid chips, %d items with a bogus tag, %d untagged"
+          % (len(valid), len(bad_tags), untagged))
+    if bad_tags:
+        fails.append("items carrying tags no chip can match: %s" % bad_tags[:5])
+    if untagged:
+        fails.append("%d items have no fn tag, so no function filter can reach them" % untagged)
+
 print()
 for n in notes:
     print("NOTE:", n)
