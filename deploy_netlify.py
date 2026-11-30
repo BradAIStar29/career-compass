@@ -51,9 +51,22 @@ def main():
         sys.exit("index.html not found next to this script")
 
     buf = io.BytesIO()
+    # the catch-all redirect was swallowing /sitemap.xml and /robots.txt, so the
+    # public Netlify domain served HTML for both. Ship real files, with URLs that
+    # match THIS host (a sitemap must only list its own origin).
+    sitemap_src = os.path.join(HERE, "sitemap.xml")
+    sitemap = ""
+    if os.path.exists(sitemap_src):
+        sitemap = open(sitemap_src, encoding="utf-8").read().replace(
+            "https://career-compass-bgw.pages.dev", "https://careercompass-jobs.netlify.app")
+    robots = ("User-agent: *\nAllow: /\n\n"
+              "Sitemap: https://careercompass-jobs.netlify.app/sitemap.xml\n")
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(INDEX, "index.html")
         z.writestr("_redirects", REDIRECTS)
+        if sitemap:
+            z.writestr("sitemap.xml", sitemap)
+        z.writestr("robots.txt", robots)
     print("bundle:", len(buf.getvalue()), "bytes")
 
     st, out = call(f"https://api.netlify.com/api/v1/sites/{SITE}/deploys",
